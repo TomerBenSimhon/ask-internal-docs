@@ -34,7 +34,7 @@ $env:LLM_PROVIDER = "anthropic"
 fastapi dev main.py
 ```
 
-`LLM_MODEL` picks the model (default `claude-opus-5-5`).
+`LLM_MODEL` picks the model (default `claude-haiku-5-5`, the cheapest; `claude-sonnet-5-5` and `claude-opus-5-5` also work).
 
 ## Docker
 

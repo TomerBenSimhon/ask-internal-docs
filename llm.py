@@ -17,6 +17,13 @@ PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
 }
 
+# Short Q&A over a few doc paragraphs doesn't need a big model, and Haiku is about 40x cheaper than Opus.
+DEFAULT_MODEL = "claude-haiku-5-5"
+
+# Models that support the server-side refusal fallback. Claude Haiku 5.5 has none,
+# so it gets no `fallbacks` parameter: a declined request just comes back as a refusal.
+MODELS_WITH_FALLBACK = frozenset({"claude-opus-5-5", "claude-sonnet-5-5"})
+
 
 @dataclass(frozen=True)
 class ToolCall:
@@ -60,6 +67,11 @@ class AnthropicProvider:
     def complete(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> LLMReply:
+        fallback_args: dict[str, Any] = {}
+        if self.model in MODELS_WITH_FALLBACK:
+            # if Claude declines for safety reasons, the API retries on a fallback model
+            fallback_args = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+
         response = self._client.beta.messages.create(
             model=self.model,
             max_tokens=16000,
@@ -67,8 +79,7 @@ class AnthropicProvider:
             messages=messages,
             tools=tools,
             output_config={"effort": "low"},  # short Q&A: low effort = fewer tokens = cheaper
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",  # if Claude declines for safety reasons, the API retries on a fallback model
+            **fallback_args,
         )
         text = "".join(block.text for block in response.content if block.type == "text")
         calls = [
@@ -136,5 +147,5 @@ def get_provider() -> LLMProvider:
     if name == "mock":
         return MockProvider()
     if name == "anthropic":
-        return AnthropicProvider(os.environ.get("LLM_MODEL", "claude-opus-5-5"))
+        return AnthropicProvider(os.environ.get("LLM_MODEL", DEFAULT_MODEL))
     raise ValueError(f"LLM_PROVIDER must be 'mock' or 'anthropic', got {name!r}")

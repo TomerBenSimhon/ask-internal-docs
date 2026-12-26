@@ -3,6 +3,8 @@
 A small AI assistant for employees: it answers questions from internal IT and HR docs (RAG),
 and it can open an IT ticket through a tool when the docs can't solve the problem.
 
+This is a practice project I built with Claude to learn how RAG, tool use and evals work. The docs are made up.
+
 ## How it works
 
 ```
